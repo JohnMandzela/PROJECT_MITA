@@ -1,19 +1,13 @@
 extends Node2D
 
-## Скорость, с которой мама подходит к Майку
-const MOM_MOVE_SPEED := 120.0
-
 @export var dialogue: DialogueResource
 
 ## Куда перейти после катсцены. Задаётся в инспекторе, а не строкой в коде.
 @export var target_scene: PackedScene
 @export var target_spawn_point: String
 
-@onready var mike: CharacterBody2D = $MikeNpc
-@onready var mom: CharacterBody2D = $MomNpc
-
-var target_y := 0.0
-var mom_moving := false
+@onready var mike: Npc = $MikeNpc
+@onready var mom: Npc = $MomNpc
 
 
 func _enter_tree() -> void:
@@ -32,24 +26,25 @@ func _ready() -> void:
 	DialogueManager.show_dialogue_balloon(dialogue, "start", [self])
 
 
-func mom_move(distance: float):
-	target_y = mom.position.y + distance
+func mom_move() -> void:
+	_move_along_route(mom)
 
-	if GameManager.is_skipping_cutscene:
-		mom.position.y = target_y
-		mom_moving = false
+
+func mike_move() -> void:
+	_move_along_route(mike)
+
+
+# Отправляет NPC по его маршруту (WaypointRoute). При пропуске катсцены
+# анимация ходьбы не нужна — сразу ставим персонажа в конец маршрута.
+func _move_along_route(npc: Npc) -> void:
+	if npc == null or npc.route == null:
 		return
 
-	mom_moving = true
+	if GameManager.is_skipping_cutscene:
+		npc.snap_to_route_end()
+		return
 
-
-func _process(delta):
-	if mom_moving:
-		mom.position.y += MOM_MOVE_SPEED * delta
-
-		if mom.position.y >= target_y:
-			mom.position.y = target_y
-			mom_moving = false
+	npc.follow_route(false)
 
 
 # Катсцена закончилась — переходим в следующую сцену
