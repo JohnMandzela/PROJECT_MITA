@@ -11,11 +11,7 @@ enum PortraitSide {
 	RIGHT,
 }
 
-## Группа активных балунов: по ней пауза понимает, что открывать меню нельзя
-const GROUP := &"dialogue_balloons"
-
-## Сколько держится подсказка о пропуске и сколько длится её появление/исчезновение
-const SKIP_PROMPT_VISIBLE_TIME := 3.0
+## Сколько длится появление/исчезновение подсказки о пропуске
 const SKIP_PROMPT_FADE_TIME := 0.25
 
 ## The dialogue resource
@@ -82,6 +78,9 @@ var _skip_prompt_tween: Tween
 ## Подсказка «Пропустить катсцену» в правом верхнем углу
 @onready var skip_prompt: PanelContainer = %SkipPrompt
 
+## Кольцо прогресса удержания пробела
+@onready var hold_progress: CircularProgress = %HoldProgress
+
 
 func _ready() -> void:
 	balloon.hide()
@@ -130,7 +129,6 @@ func start(with_dialogue_resource: DialogueResource = null, title: String = "", 
 	_presented_line_id = ""
 	_skip_prompt_shown = false
 	hide_skip_prompt()
-	add_to_group(GROUP)
 	await controller.start(with_dialogue_resource, title, extra_game_states)
 
 
@@ -247,6 +245,7 @@ func is_simple_mode() -> bool:
 ## Прячет подсказку о пропуске (анимацию и таймер тоже)
 func hide_skip_prompt() -> void:
 	_stop_skip_prompt_tween()
+	hold_progress.value = 0.0
 	skip_prompt.modulate.a = 0.0
 	skip_prompt.hide()
 
@@ -276,9 +275,18 @@ func _show_skip_prompt() -> void:
 
 	_skip_prompt_tween = create_tween()
 	_skip_prompt_tween.tween_property(skip_prompt, "modulate:a", 1.0, SKIP_PROMPT_FADE_TIME)
-	_skip_prompt_tween.tween_interval(SKIP_PROMPT_VISIBLE_TIME)
-	_skip_prompt_tween.tween_property(skip_prompt, "modulate:a", 0.0, SKIP_PROMPT_FADE_TIME)
-	_skip_prompt_tween.tween_callback(skip_prompt.hide)
+
+
+## Заполнение кольца удержания (0..1). Пока пробел зажат, подсказка остаётся
+## на экране, даже если её собственная анимация уже закончилась.
+func set_skip_hold_progress(value: float) -> void:
+	hold_progress.value = value
+	if value <= 0.0:
+		return
+
+	_stop_skip_prompt_tween()
+	skip_prompt.modulate.a = 1.0
+	skip_prompt.show()
 
 
 func _stop_skip_prompt_tween() -> void:
@@ -290,7 +298,6 @@ func _on_dialogue_ended(resource: DialogueResource) -> void:
 	if controller == null or controller.dialogue_resource != resource:
 		return
 
-	remove_from_group(GROUP)
 	hide_skip_prompt()
 
 

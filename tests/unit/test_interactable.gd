@@ -3,6 +3,10 @@ extends GutTest
 # Проверки интерактивных объектов: ZoneEvent/ObjectEvent на общем базовом Interactable
 
 
+func after_each() -> void:
+	GameManager.is_scene_transitioning = false
+
+
 func test_zone_without_action_cannot_interact() -> void:
 	var zone := _make_zone()
 
@@ -20,6 +24,23 @@ func test_interact_is_blocked_while_running() -> void:
 	zone.set("_is_running", true)
 
 	assert_false(zone.call("can_interact"))
+
+
+func test_interact_is_blocked_during_scene_transition() -> void:
+	var zone := _make_zone(_make_dialogue_action())
+	GameManager.is_scene_transitioning = true
+
+	assert_false(zone.call("can_interact"))
+
+
+func test_interact_does_nothing_during_scene_transition() -> void:
+	var zone := _make_zone(_make_dialogue_action())
+	GameManager.is_scene_transitioning = true
+
+	zone.call("on_interact")
+	await wait_process_frames(1)
+
+	assert_false(zone.get("_is_running"))
 
 
 func test_label_is_hidden_on_ready_and_shown_on_focus() -> void:

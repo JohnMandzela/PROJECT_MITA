@@ -74,12 +74,15 @@ tests/           — GUT tests
 - Saves are plain dictionaries written by `SaveSystem` with `SAVE_VERSION`. Only
   `Resource` objects may be stored as-is; other classes (inventory stacks) must be
   converted to plain data first (`Inventory.to_dict()` / `Inventory.from_dict()`).
-- Cutscenes are `.dialogue` files with a `skip` title. Esc (`ui_cancel`) fast-forwards
-  the current dialogue through `DialogueController.skip_cutscene()`; while it runs,
+- Cutscenes are `.dialogue` files with a `skip` title. Holding Space (`skip_cutscene`)
+  for 3 seconds fast-forwards the current dialogue through
+  `DialogueController.skip_cutscene()`; while it runs,
   `GameManager.is_skipping_cutscene` is set and dialogue-facing functions (fades,
   waits, sounds, animations, `mom_move`, portraits) check it to skip animations and
   waiting. Details: `content/dialogues/AGENTS.md` §4.7.
-- Pause menu never opens while a dialogue balloon is active (`dialogue_balloons` group).
+- Esc (`ui_cancel`) opens the pause menu, including during a dialogue; the tree pauses.
+- While a location transition is running (`GameManager.is_scene_transitioning`),
+  interactions are blocked until the new scene is ready.
 
 ## Debug variables
 

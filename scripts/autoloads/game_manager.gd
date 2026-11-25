@@ -32,6 +32,10 @@ var minigame_pause_target: Node = null
 ## Не сохраняется.
 var is_skipping_cutscene := false
 
+## Идёт переход между локациями: взаимодействия заблокированы, пока новая сцена
+## не загрузится (снимается в PlayerSpawnScene._ready). Не сохраняется.
+var is_scene_transitioning := false
+
 
 func reset_game_state() -> void:
 	game_flags.clear()
@@ -140,6 +144,7 @@ func _begin_scene_transition(scene_path: String, spawn_point: String) -> void:
 		return
 
 	_pending_scene_path = scene_path
+	is_scene_transitioning = true
 
 	var current_player := player as Player
 	if current_player:

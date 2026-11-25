@@ -23,12 +23,12 @@ func _ready() -> void:
 
 # Можно ли взаимодействовать прямо сейчас
 func can_interact() -> bool:
-	return not _is_running and _can_interact()
+	return not _is_running and not GameManager.is_scene_transitioning and _can_interact()
 
 
 # Начать взаимодействие. Повторный вызов во время выполнения игнорируется
 func on_interact() -> void:
-	if _is_running:
+	if _is_running or GameManager.is_scene_transitioning:
 		return
 
 	_is_running = true

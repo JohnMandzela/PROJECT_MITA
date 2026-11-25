@@ -12,6 +12,7 @@ const STEALTH := &"stealth"
 const CANCEL := &"ui_cancel"
 const NEXT := &"ui_accept"
 const SKIP := &"skip_dialogue"
+const SKIP_CUTSCENE := &"skip_cutscene"
 
 const ALL: Array[StringName] = [
 	INTERACT,
@@ -23,4 +24,5 @@ const ALL: Array[StringName] = [
 	CANCEL,
 	NEXT,
 	SKIP,
+	SKIP_CUTSCENE,
 ]

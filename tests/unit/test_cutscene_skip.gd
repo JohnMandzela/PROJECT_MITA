@@ -20,6 +20,11 @@ func after_all() -> void:
 	GameManager.disable_movement = false
 
 
+func after_each() -> void:
+	Input.action_release(InputActions.SKIP_CUTSCENE)
+	GameManager.is_skipping_cutscene = false
+
+
 func test_cannot_skip_without_dialogue() -> void:
 	assert_false(controller.can_skip_cutscene())
 
@@ -59,6 +64,15 @@ func test_skip_prompt_is_hidden_by_default() -> void:
 	assert_false(balloon.skip_prompt.visible)
 
 
+func test_hold_progress_shows_the_prompt() -> void:
+	balloon.hide_skip_prompt()
+
+	balloon.set_skip_hold_progress(0.5)
+
+	assert_true(balloon.skip_prompt.visible)
+	assert_almost_eq(balloon.hold_progress.value, 0.5, 0.01)
+
+
 func test_base_id_strips_uid_and_trail() -> void:
 	assert_eq(controller.call("_base_id", "abc@12"), "12")
 	assert_eq(controller.call("_base_id", "12|34"), "12")
@@ -71,6 +85,49 @@ func test_end_ids_are_detected() -> void:
 	assert_true(controller.call("_is_end_id", DMConstants.ID_END_CONVERSATION))
 	assert_true(controller.call("_is_end_id", DMConstants.ID_NULL))
 	assert_false(controller.call("_is_end_id", "42"))
+
+
+func test_skip_hold_accumulates_while_space_is_held() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+
+	assert_false(controller.call("_update_cutscene_skip_hold", 1.0))
+	assert_almost_eq(controller.get("_skip_hold_time"), 1.0, 0.01)
+	assert_false(controller.call("_update_cutscene_skip_hold", 1.0))
+	assert_almost_eq(controller.get("_skip_hold_time"), 2.0, 0.01)
+
+
+func test_skip_hold_triggers_after_three_seconds() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+
+	assert_true(controller.call("_update_cutscene_skip_hold", 3.0))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func test_skip_hold_resets_when_space_is_released() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", 1.0)
+
+	Input.action_release(InputActions.SKIP_CUTSCENE)
+
+	assert_false(controller.call("_update_cutscene_skip_hold", 0.1))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func test_skip_hold_ignores_dialogues_without_skip_title() -> void:
+	controller.dialogue_resource = _make_resource({})
+	controller.dialogue_line = _make_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+
+	assert_false(controller.call("_update_cutscene_skip_hold", 3.5))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func _prepare_skippable_line() -> void:
+	controller.dialogue_resource = _make_resource({ "skip": SKIP_LINE_ID })
+	controller.dialogue_line = _make_line()
 
 
 func _make_resource(titles: Dictionary) -> DialogueResource:

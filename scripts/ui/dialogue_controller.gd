@@ -11,6 +11,8 @@ extends Node
 ## DialogueController, и типизация в обе стороны дала бы циклическую зависимость.
 
 const SKIP_REPEAT_DELAY := 0.12
+## Сколько секунд нужно удерживать пробел, чтобы пропустить катсцену
+const SKIP_HOLD_TIME := 3.0
 ## Задержка, после которой балун прячется, если мутация длинная
 const MUTATION_HIDE_DELAY := 0.1
 ## Сколько секунд на символ при переходе по времени "auto"
@@ -44,6 +46,7 @@ var _skip_advance_cooldown := 0.0
 var _is_advancing := false
 var _is_skip_button_held := false
 var _skip_advance_after_typing := false
+var _skip_hold_time := 0.0
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _has_dialogue_mouse_mode := false
 
@@ -95,6 +98,8 @@ func _process(delta: float) -> void:
 	if balloon.is_skip_disabled():
 		_is_skip_button_held = false
 	_handle_skip_held(delta)
+	if _update_cutscene_skip_hold(delta):
+		skip_cutscene()
 
 
 func _input(event: InputEvent) -> void:
@@ -108,11 +113,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(InputActions.CANCEL) and can_skip_cutscene():
-		skip_cutscene()
-		mark_input_handled()
-		return
-
 	if is_instance_valid(dialogue_line):
 		if balloon.is_typing() and (event.is_action_pressed(balloon.next_action) or _event_is_skip(event)):
 			balloon.skip_typing()
@@ -120,6 +120,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 		if is_waiting_for_input and dialogue_line.responses.is_empty() and event.is_action_pressed(balloon.next_action):
+			if _is_skip_hold_echo(event):
+				mark_input_handled()
+				return
 			next(dialogue_line.next_id)
 			mark_input_handled()
 			return
@@ -152,6 +155,7 @@ func start(with_dialogue_resource: DialogueResource = null, title: String = "", 
 	is_waiting_for_input = false
 	_cutscene_skipped = false
 	_passed_skip_title = false
+	_skip_hold_time = 0.0
 	GameManager.disable_movement = true
 	_enter_dialogue_mouse_mode()
 
@@ -194,7 +198,8 @@ func handle_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
 		next(dialogue_line.next_id)
 	elif event.is_action_pressed(balloon.next_action) and balloon.has_focus():
-		next(dialogue_line.next_id)
+		if not _is_skip_hold_echo(event):
+			next(dialogue_line.next_id)
 
 
 ## Выбор ответа в меню балуна
@@ -234,6 +239,7 @@ func skip_cutscene() -> void:
 	is_waiting_for_input = false
 	_skip_advance_after_typing = false
 	_is_skip_button_held = false
+	_skip_hold_time = 0.0
 	balloon.skip_typing()
 	balloon.dismiss_skip_prompt()
 
@@ -381,6 +387,33 @@ func _handle_skip_held(delta: float) -> void:
 	if _skip_advance_cooldown <= 0.0:
 		_skip_advance_cooldown = SKIP_REPEAT_DELAY
 		_skip_current_line()
+
+
+## Копит удержание пробела для пропуска катсцены. Возвращает true,
+## когда порог набран — вызывающий запускает skip_cutscene().
+func _update_cutscene_skip_hold(delta: float) -> bool:
+	var holding: bool = can_skip_cutscene() and not _is_advancing and Input.is_action_pressed(InputActions.SKIP_CUTSCENE)
+	if not holding:
+		_skip_hold_time = 0.0
+		balloon.set_skip_hold_progress(0.0)
+		return false
+
+	_skip_hold_time += delta
+	balloon.set_skip_hold_progress(clampf(_skip_hold_time / SKIP_HOLD_TIME, 0.0, 1.0))
+
+	if _skip_hold_time < SKIP_HOLD_TIME:
+		return false
+
+	_skip_hold_time = 0.0
+	return true
+
+
+## Автоповтор пробела при удержании не должен листать реплики:
+## удержание — это запрос на пропуск катсцены, а не быстрый переход.
+func _is_skip_hold_echo(event: InputEvent) -> bool:
+	return event is InputEventKey and event.echo \
+		and event.is_action(InputActions.SKIP_CUTSCENE) \
+		and can_skip_cutscene()
 
 
 func _skip_current_line() -> bool:
