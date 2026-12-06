@@ -291,7 +291,6 @@ func _show_skip_prompt() -> void:
 ## на экране, даже если её собственная анимация уже закончилась.
 func set_skip_hold_progress(value: float) -> void:
 	hold_progress.value = value
-	_animate_hold_progress(value > 0.0)
 
 	if value <= 0.0:
 		return
@@ -299,6 +298,11 @@ func set_skip_hold_progress(value: float) -> void:
 	_stop_skip_prompt_tween()
 	skip_prompt.modulate.a = 1.0
 	skip_prompt.show()
+
+
+## Увеличивает или уменьшает кольцо независимо от заполнения шкалы.
+func set_skip_hold_enlarged(enlarged: bool) -> void:
+	_animate_hold_progress(enlarged)
 
 
 ## Пока пробел зажат, кольцо плавно увеличивается; после отпускания — обратно.

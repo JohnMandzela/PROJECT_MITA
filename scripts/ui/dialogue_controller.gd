@@ -13,6 +13,8 @@ extends Node
 const SKIP_REPEAT_DELAY := 0.12
 ## Сколько секунд нужно удерживать пробел, чтобы пропустить катсцену
 const SKIP_HOLD_TIME := 2.0
+## Задержка перед началом накопления, чтобы короткое нажатие не реагировало
+const SKIP_HOLD_DELAY := 0.5
 ## За сколько секунд шкала удержания полностью опускается после отпускания
 const SKIP_HOLD_RESET_TIME := 0.5
 ## Задержка, после которой балун прячется, если мутация длинная
@@ -49,6 +51,7 @@ var _is_advancing := false
 var _is_skip_button_held := false
 var _skip_advance_after_typing := false
 var _skip_hold_time := 0.0
+var _skip_hold_delay := 0.0
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _has_dialogue_mouse_mode := false
 
@@ -158,6 +161,7 @@ func start(with_dialogue_resource: DialogueResource = null, title: String = "", 
 	_cutscene_skipped = false
 	_passed_skip_title = false
 	_skip_hold_time = 0.0
+	_skip_hold_delay = 0.0
 	GameManager.disable_movement = true
 	_enter_dialogue_mouse_mode()
 
@@ -242,6 +246,7 @@ func skip_cutscene() -> void:
 	_skip_advance_after_typing = false
 	_is_skip_button_held = false
 	_skip_hold_time = 0.0
+	_skip_hold_delay = 0.0
 	balloon.skip_typing()
 	balloon.dismiss_skip_prompt()
 
@@ -393,23 +398,39 @@ func _handle_skip_held(delta: float) -> void:
 
 ## Копит удержание пробела для пропуска катсцены. Возвращает true,
 ## когда порог набран — вызывающий запускает skip_cutscene().
-## После отпускания шкала опускается постепенно, а не мгновенно.
+## Первые SKIP_HOLD_DELAY секунды прогресс не растёт и кольцо не увеличивается,
+## чтобы короткое нажатие не давало реакции. После отпускания шкала опускается
+## постепенно, а кольцо уменьшается сразу.
 func _update_cutscene_skip_hold(delta: float) -> bool:
 	if not can_skip_cutscene():
 		_skip_hold_time = 0.0
+		_skip_hold_delay = 0.0
 		balloon.set_skip_hold_progress(0.0)
+		balloon.set_skip_hold_enlarged(false)
 		return false
 
 	var holding: bool = not _is_advancing and Input.is_action_pressed(InputActions.SKIP_CUTSCENE)
+	var accumulating := false
+
 	if holding:
-		_skip_hold_time = minf(_skip_hold_time + delta, SKIP_HOLD_TIME)
+		var remaining := delta
+		if _skip_hold_delay < SKIP_HOLD_DELAY:
+			var step := minf(remaining, SKIP_HOLD_DELAY - _skip_hold_delay)
+			_skip_hold_delay += step
+			remaining -= step
+
+		accumulating = _skip_hold_delay >= SKIP_HOLD_DELAY
+		if accumulating:
+			_skip_hold_time = minf(_skip_hold_time + remaining, SKIP_HOLD_TIME)
 	else:
+		_skip_hold_delay = 0.0
 		var drain_rate := SKIP_HOLD_TIME / SKIP_HOLD_RESET_TIME
 		_skip_hold_time = maxf(_skip_hold_time - delta * drain_rate, 0.0)
 
 	balloon.set_skip_hold_progress(clampf(_skip_hold_time / SKIP_HOLD_TIME, 0.0, 1.0))
+	balloon.set_skip_hold_enlarged(accumulating)
 
-	if not holding or _skip_hold_time < SKIP_HOLD_TIME:
+	if not accumulating or _skip_hold_time < SKIP_HOLD_TIME:
 		return false
 
 	_skip_hold_time = 0.0

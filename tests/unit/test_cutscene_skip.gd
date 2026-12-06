@@ -87,13 +87,30 @@ func test_end_ids_are_detected() -> void:
 	assert_false(controller.call("_is_end_id", "42"))
 
 
-func test_skip_hold_accumulates_while_space_is_held() -> void:
+func test_short_tap_does_not_accumulate() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+
+	assert_false(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY * 0.5))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+	assert_false(balloon.get("_hold_progress_enlarged"))
+
+	Input.action_release(InputActions.SKIP_CUTSCENE)
+	assert_false(controller.call("_update_cutscene_skip_hold", 0.1))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func test_skip_hold_accumulates_after_delay() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
 	var half := DialogueController.SKIP_HOLD_TIME / 2.0
 
+	assert_false(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY))
+	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
 	assert_false(controller.call("_update_cutscene_skip_hold", half))
 	assert_almost_eq(controller.get("_skip_hold_time"), half, 0.01)
+
 	assert_false(controller.call("_update_cutscene_skip_hold", half - 0.01))
 	assert_almost_eq(controller.get("_skip_hold_time"), half * 2.0 - 0.01, 0.01)
 
@@ -101,6 +118,7 @@ func test_skip_hold_accumulates_while_space_is_held() -> void:
 func test_skip_hold_triggers_after_hold_time() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY)
 
 	assert_true(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME))
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
@@ -109,6 +127,7 @@ func test_skip_hold_triggers_after_hold_time() -> void:
 func test_skip_hold_drains_after_release() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY)
 	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME * 0.5)
 
 	Input.action_release(InputActions.SKIP_CUTSCENE)
@@ -125,6 +144,7 @@ func test_skip_hold_drains_after_release() -> void:
 func test_skip_hold_resumes_from_partial_progress() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY)
 	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME * 0.5)
 
 	Input.action_release(InputActions.SKIP_CUTSCENE)
@@ -132,8 +152,10 @@ func test_skip_hold_resumes_from_partial_progress() -> void:
 	var partial: float = controller.get("_skip_hold_time")
 
 	Input.action_press(InputActions.SKIP_CUTSCENE)
-	controller.call("_update_cutscene_skip_hold", 0.1)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY)
+	assert_almost_eq(controller.get("_skip_hold_time"), partial, 0.01, "во время задержки прогресс не растёт")
 
+	controller.call("_update_cutscene_skip_hold", 0.1)
 	assert_gt(controller.get("_skip_hold_time"), partial)
 
 
@@ -142,18 +164,32 @@ func test_skip_hold_ignores_dialogues_without_skip_title() -> void:
 	controller.dialogue_line = _make_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
 
-	assert_false(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME + 0.5))
+	var hold_time: float = DialogueController.SKIP_HOLD_DELAY + DialogueController.SKIP_HOLD_TIME + 0.5
+	assert_false(controller.call("_update_cutscene_skip_hold", hold_time))
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
 
 
-func test_hold_progress_enlarges_while_space_is_held() -> void:
-	balloon.hide_skip_prompt()
+func test_hold_progress_enlarges_only_after_delay() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
 
-	balloon.set_skip_hold_progress(0.5)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY * 0.5)
+	assert_false(balloon.get("_hold_progress_enlarged"))
+
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_DELAY * 0.5)
+	assert_true(balloon.get("_hold_progress_enlarged"))
+
+	Input.action_release(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", 0.1)
+	assert_false(balloon.get("_hold_progress_enlarged"))
+
+
+func test_hold_progress_scale_animation() -> void:
+	balloon.set_skip_hold_enlarged(true)
 	await wait_seconds(0.3)
 	assert_gt(balloon.hold_progress.scale.x, 1.0)
 
-	balloon.set_skip_hold_progress(0.0)
+	balloon.set_skip_hold_enlarged(false)
 	await wait_seconds(0.3)
 	assert_almost_eq(balloon.hold_progress.scale.x, 1.0, 0.01)
 
