@@ -12,7 +12,7 @@ extends Node
 
 const SKIP_REPEAT_DELAY := 0.12
 ## Сколько секунд нужно удерживать пробел, чтобы пропустить катсцену
-const SKIP_HOLD_TIME := 3.0
+const SKIP_HOLD_TIME := 2.0
 ## Задержка, после которой балун прячется, если мутация длинная
 const MUTATION_HIDE_DELAY := 0.1
 ## Сколько секунд на символ при переходе по времени "auto"

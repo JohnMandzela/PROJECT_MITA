@@ -4,9 +4,9 @@
 [ext_resource type="PackedScene" uid="uid://ckvgyvclnwggo" path="res://addons/dialogue_manager/dialogue_label.tscn" id="2_a8ve6"]
 [ext_resource type="PackedScene" uid="uid://dvhw5m37qmxyq" path="res://scenes/ui/character_portrait.tscn" id="2_ujumt"]
 [ext_resource type="Script" uid="uid://bb52rsfwhkxbn" path="res://addons/dialogue_manager/dialogue_responses_menu.gd" id="3_72ixx"]
-[ext_resource type="Script" path="res://scripts/ui/simple_log.gd" id="5_simple_log"]
+[ext_resource type="Script" uid="uid://csxj1ggnsenrw" path="res://scripts/ui/simple_log.gd" id="5_simple_log"]
 [ext_resource type="Script" uid="uid://w56f1fjehjvo" path="res://addons/ActionIcon/ActionIcon.gd" id="6_actionicon"]
-[ext_resource type="Script" path="res://scripts/ui/circular_progress.gd" id="7_circle"]
+[ext_resource type="Script" uid="uid://3eqblxvmk4is" path="res://scripts/ui/circular_progress.gd" id="7_circle"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spyqn"]
 bg_color = Color(0, 0, 0, 1)
@@ -50,17 +50,6 @@ border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_prompt"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
-bg_color = Color(0, 0, 0, 0.6)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -113,6 +102,17 @@ _data = {
 &"RESET": SubResource("Animation_nlsx6"),
 &"progress": SubResource("Animation_qkmqt")
 }
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_prompt"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.6)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [node name="ExampleBalloon" type="CanvasLayer"]
 layer = 100
@@ -291,7 +291,6 @@ offset_top = 24.0
 offset_right = -24.0
 offset_bottom = 76.0
 grow_horizontal = 0
-grow_vertical = 1
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_skip_prompt")
 
@@ -309,7 +308,6 @@ action_name = &"skip_cutscene"
 
 [node name="PromptLabel" type="Label" parent="Balloon/SkipPrompt/HBox"]
 layout_mode = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 20
 text = "Пропустить"
 vertical_alignment = 1
@@ -320,6 +318,7 @@ custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("7_circle")
+track_color = Color(0.93333334, 0.93333334, 0.93333334, 0.39215687)
 
 [connection signal="gui_input" from="Balloon" to="." method="_on_balloon_gui_input"]
 [connection signal="response_selected" from="Balloon/ResponsesMenu" to="." method="_on_responses_menu_response_selected"]

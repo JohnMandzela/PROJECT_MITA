@@ -5,14 +5,9 @@ extends Node
 ## Значения читаются из res://.env (файл в .gitignore) через автолоад DotEnv.
 ## Ключи без префикса, булевы значения: true/false, 1/0, yes/no, on/off.
 ##
-## Пример .env:
-##     SKIP_INTRO=true
-##
 ## В release-сборке значения игнорируются и остаются дефолтными.
 
-## Пропускать стартовую катсцену (для быстрой отладки других сцен)
-var skip_intro := false
-
+# TODO: добавить сюда что-нибудь либо удалить
 
 func _ready() -> void:
 	reload()
@@ -22,8 +17,6 @@ func _ready() -> void:
 func reload() -> void:
 	if not OS.is_debug_build():
 		return
-
-	skip_intro = _bool("SKIP_INTRO", false)
 
 
 ## Преобразует строковое значение из .env в bool.
