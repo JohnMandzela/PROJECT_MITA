@@ -13,6 +13,8 @@ extends Node
 const SKIP_REPEAT_DELAY := 0.12
 ## Сколько секунд нужно удерживать пробел, чтобы пропустить катсцену
 const SKIP_HOLD_TIME := 2.0
+## За сколько секунд шкала удержания полностью опускается после отпускания
+const SKIP_HOLD_RESET_TIME := 0.5
 ## Задержка, после которой балун прячется, если мутация длинная
 const MUTATION_HIDE_DELAY := 0.1
 ## Сколько секунд на символ при переходе по времени "auto"
@@ -391,17 +393,23 @@ func _handle_skip_held(delta: float) -> void:
 
 ## Копит удержание пробела для пропуска катсцены. Возвращает true,
 ## когда порог набран — вызывающий запускает skip_cutscene().
+## После отпускания шкала опускается постепенно, а не мгновенно.
 func _update_cutscene_skip_hold(delta: float) -> bool:
-	var holding: bool = can_skip_cutscene() and not _is_advancing and Input.is_action_pressed(InputActions.SKIP_CUTSCENE)
-	if not holding:
+	if not can_skip_cutscene():
 		_skip_hold_time = 0.0
 		balloon.set_skip_hold_progress(0.0)
 		return false
 
-	_skip_hold_time += delta
+	var holding: bool = not _is_advancing and Input.is_action_pressed(InputActions.SKIP_CUTSCENE)
+	if holding:
+		_skip_hold_time = minf(_skip_hold_time + delta, SKIP_HOLD_TIME)
+	else:
+		var drain_rate := SKIP_HOLD_TIME / SKIP_HOLD_RESET_TIME
+		_skip_hold_time = maxf(_skip_hold_time - delta * drain_rate, 0.0)
+
 	balloon.set_skip_hold_progress(clampf(_skip_hold_time / SKIP_HOLD_TIME, 0.0, 1.0))
 
-	if _skip_hold_time < SKIP_HOLD_TIME:
+	if not holding or _skip_hold_time < SKIP_HOLD_TIME:
 		return false
 
 	_skip_hold_time = 0.0

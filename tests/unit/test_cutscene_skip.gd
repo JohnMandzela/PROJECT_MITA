@@ -106,15 +106,35 @@ func test_skip_hold_triggers_after_hold_time() -> void:
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
 
 
-func test_skip_hold_resets_when_space_is_released() -> void:
+func test_skip_hold_drains_after_release() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
-	controller.call("_update_cutscene_skip_hold", 1.0)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME * 0.5)
 
 	Input.action_release(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", 0.1)
 
-	assert_false(controller.call("_update_cutscene_skip_hold", 0.1))
+	var drained: float = controller.get("_skip_hold_time")
+	assert_gt(drained, 0.0, "прогресс должен сбрасываться постепенно")
+	assert_lt(drained, DialogueController.SKIP_HOLD_TIME * 0.5)
+
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_RESET_TIME)
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func test_skip_hold_resumes_from_partial_progress() -> void:
+	_prepare_skippable_line()
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME * 0.5)
+
+	Input.action_release(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", 0.1)
+	var partial: float = controller.get("_skip_hold_time")
+
+	Input.action_press(InputActions.SKIP_CUTSCENE)
+	controller.call("_update_cutscene_skip_hold", 0.1)
+
+	assert_gt(controller.get("_skip_hold_time"), partial)
 
 
 func test_skip_hold_ignores_dialogues_without_skip_title() -> void:
