@@ -13,6 +13,9 @@ enum PortraitSide {
 
 ## Сколько длится появление/исчезновение подсказки о пропуске
 const SKIP_PROMPT_FADE_TIME := 0.25
+## Насколько увеличивается кольцо удержания, пока пробел зажат
+const HOLD_PROGRESS_SCALE := 1.4
+const HOLD_PROGRESS_SCALE_TIME := 0.18
 
 ## The dialogue resource
 @export var dialogue_resource: DialogueResource
@@ -43,6 +46,10 @@ var _presented_line_id := ""
 ## Подсказку о пропуске показываем один раз за катсцену
 var _skip_prompt_shown := false
 var _skip_prompt_tween: Tween
+
+## Анимация увеличения кольца, пока пробел зажат
+var _hold_progress_tween: Tween
+var _hold_progress_enlarged := false
 
 ## The base balloon anchor
 @onready var balloon: Control = %Balloon
@@ -245,7 +252,10 @@ func is_simple_mode() -> bool:
 ## Прячет подсказку о пропуске (анимацию и таймер тоже)
 func hide_skip_prompt() -> void:
 	_stop_skip_prompt_tween()
+	_stop_hold_progress_tween()
 	hold_progress.value = 0.0
+	hold_progress.scale = Vector2.ONE
+	_hold_progress_enlarged = false
 	skip_prompt.modulate.a = 0.0
 	skip_prompt.hide()
 
@@ -281,12 +291,35 @@ func _show_skip_prompt() -> void:
 ## на экране, даже если её собственная анимация уже закончилась.
 func set_skip_hold_progress(value: float) -> void:
 	hold_progress.value = value
+	_animate_hold_progress(value > 0.0)
+
 	if value <= 0.0:
 		return
 
 	_stop_skip_prompt_tween()
 	skip_prompt.modulate.a = 1.0
 	skip_prompt.show()
+
+
+## Пока пробел зажат, кольцо плавно увеличивается; после отпускания — обратно.
+func _animate_hold_progress(enlarged: bool) -> void:
+	if enlarged == _hold_progress_enlarged:
+		return
+
+	_hold_progress_enlarged = enlarged
+	hold_progress.pivot_offset = hold_progress.size / 2.0
+	_stop_hold_progress_tween()
+
+	var target := Vector2.ONE * (HOLD_PROGRESS_SCALE if enlarged else 1.0)
+	_hold_progress_tween = create_tween()
+	_hold_progress_tween.tween_property(
+		hold_progress, "scale", target, HOLD_PROGRESS_SCALE_TIME
+	).set_trans(Tween.TRANS_BACK if enlarged else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _stop_hold_progress_tween() -> void:
+	if _hold_progress_tween and _hold_progress_tween.is_valid():
+		_hold_progress_tween.kill()
 
 
 func _stop_skip_prompt_tween() -> void:

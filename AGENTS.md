@@ -75,7 +75,7 @@ tests/           — GUT tests
   `Resource` objects may be stored as-is; other classes (inventory stacks) must be
   converted to plain data first (`Inventory.to_dict()` / `Inventory.from_dict()`).
 - Cutscenes are `.dialogue` files with a `skip` title. Holding Space (`skip_cutscene`)
-  for 3 seconds fast-forwards the current dialogue through
+  for 2 seconds fast-forwards the current dialogue through
   `DialogueController.skip_cutscene()`; while it runs,
   `GameManager.is_skipping_cutscene` is set and dialogue-facing functions (fades,
   waits, sounds, animations, `mom_move`, portraits) check it to skip animations and

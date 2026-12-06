@@ -90,18 +90,19 @@ func test_end_ids_are_detected() -> void:
 func test_skip_hold_accumulates_while_space_is_held() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
+	var half := DialogueController.SKIP_HOLD_TIME / 2.0
 
-	assert_false(controller.call("_update_cutscene_skip_hold", 1.0))
-	assert_almost_eq(controller.get("_skip_hold_time"), 1.0, 0.01)
-	assert_false(controller.call("_update_cutscene_skip_hold", 1.0))
-	assert_almost_eq(controller.get("_skip_hold_time"), 2.0, 0.01)
+	assert_false(controller.call("_update_cutscene_skip_hold", half))
+	assert_almost_eq(controller.get("_skip_hold_time"), half, 0.01)
+	assert_false(controller.call("_update_cutscene_skip_hold", half - 0.01))
+	assert_almost_eq(controller.get("_skip_hold_time"), half * 2.0 - 0.01, 0.01)
 
 
-func test_skip_hold_triggers_after_three_seconds() -> void:
+func test_skip_hold_triggers_after_hold_time() -> void:
 	_prepare_skippable_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
 
-	assert_true(controller.call("_update_cutscene_skip_hold", 3.0))
+	assert_true(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME))
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
 
 
@@ -121,8 +122,20 @@ func test_skip_hold_ignores_dialogues_without_skip_title() -> void:
 	controller.dialogue_line = _make_line()
 	Input.action_press(InputActions.SKIP_CUTSCENE)
 
-	assert_false(controller.call("_update_cutscene_skip_hold", 3.5))
+	assert_false(controller.call("_update_cutscene_skip_hold", DialogueController.SKIP_HOLD_TIME + 0.5))
 	assert_eq(controller.get("_skip_hold_time"), 0.0)
+
+
+func test_hold_progress_enlarges_while_space_is_held() -> void:
+	balloon.hide_skip_prompt()
+
+	balloon.set_skip_hold_progress(0.5)
+	await wait_seconds(0.3)
+	assert_gt(balloon.hold_progress.scale.x, 1.0)
+
+	balloon.set_skip_hold_progress(0.0)
+	await wait_seconds(0.3)
+	assert_almost_eq(balloon.hold_progress.scale.x, 1.0, 0.01)
 
 
 func _prepare_skippable_line() -> void:
