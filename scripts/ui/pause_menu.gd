@@ -47,6 +47,12 @@ var completed_quest_scroll: ScrollContainer
 var completed_quest_list: VBoxContainer
 var completed_quest_row_template: Button
 
+var save_slots_overlay: Panel
+var save_slots_list: VBoxContainer
+var save_slots_title: Label
+var save_slots_hint: Label
+var save_slots_mode := ""
+
 const VISUAL_NORMAL := Color(1, 1, 1, 1)
 const VISUAL_HOVER := Color(0.94, 0.94, 0.94, 1)
 const VISUAL_PRESSED := Color(0.82, 0.82, 0.82, 1)
@@ -145,6 +151,126 @@ func _insert_completed_quests_button() -> void:
 	quest_vbox.move_child(button, quest_buttons.get_index())
 
 
+## Экран слотов сохранения/загрузки поверх экрана телефона
+func _build_save_slots_overlay() -> void:
+	save_slots_overlay = Panel.new()
+	save_slots_overlay.name = "SaveSlotsOverlay"
+	save_slots_overlay.visible = false
+	save_slots_overlay.z_index = COMPLETED_OVERLAY_Z_INDEX
+	save_slots_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	save_slots_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	var source_style := pause_menu_ui.get_theme_stylebox("panel")
+	if source_style:
+		save_slots_overlay.add_theme_stylebox_override("panel", source_style)
+
+	pause_menu_ui.add_child(save_slots_overlay)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	save_slots_overlay.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+
+	save_slots_title = Label.new()
+	save_slots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	save_slots_title.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(save_slots_title)
+
+	save_slots_hint = Label.new()
+	save_slots_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	save_slots_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_slots_hint.add_theme_font_size_override("font_size", 11)
+	vbox.add_child(save_slots_hint)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(scroll)
+
+	save_slots_list = VBoxContainer.new()
+	save_slots_list.name = "SaveSlotsList"
+	save_slots_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_slots_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(save_slots_list)
+
+	var back_button := Button.new()
+	back_button.text = "Назад"
+	back_button.process_mode = Node.PROCESS_MODE_ALWAYS
+	back_button.pressed.connect(_close_save_slots)
+	vbox.add_child(back_button)
+
+
+func _open_save_slots(mode: String) -> void:
+	save_slots_mode = mode
+	save_slots_title.text = "Сохранить в слот" if mode == "save" else "Загрузить сохранение"
+	save_slots_hint.text = "Перезапись слота разрешена" if mode == "save" else "Выберите сохранение"
+	_refresh_save_slots()
+	save_slots_overlay.show()
+
+
+func _close_save_slots() -> void:
+	save_slots_mode = ""
+	if save_slots_overlay:
+		save_slots_overlay.hide()
+
+
+func _refresh_save_slots() -> void:
+	for child in save_slots_list.get_children():
+		child.queue_free()
+
+	for info in SaveSystem.get_save_slot_infos():
+		if save_slots_mode == "save" and int(info.get("mode")) != SaveSystem.Mode.MANUAL:
+			continue
+
+		var button := Button.new()
+		button.process_mode = Node.PROCESS_MODE_ALWAYS
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text = _build_save_slot_text(info)
+
+		var can_use := save_slots_mode == "save" \
+			or (bool(info.get("exists", false)) and bool(info.get("is_valid", false)))
+		button.disabled = not can_use
+		if can_use:
+			button.pressed.connect(_on_save_slot_selected.bind(info))
+
+		save_slots_list.add_child(button)
+
+
+func _build_save_slot_text(info: Dictionary) -> String:
+	var title := str(info.get("title", "Слот"))
+	if not bool(info.get("exists", false)):
+		return "%s - пусто" % title
+
+	var scene_name := str(info.get("scene_name", "Неизвестная сцена"))
+	var modified_time := int(info.get("modified_time", 0))
+	var date_text := Time.get_datetime_string_from_unix_time(modified_time, true) if modified_time > 0 else ""
+	return "%s - %s  %s" % [title, scene_name, date_text]
+
+
+func _on_save_slot_selected(info: Dictionary) -> void:
+	if save_slots_mode == "save":
+		var saved: bool = SaveSystem.save_game(SaveSystem.Mode.MANUAL, int(info.get("slot", 0)))
+		if saved:
+			save_slots_hint.text = "Сохранено: %s" % info.get("title", "")
+			_refresh_save_slots()
+		else:
+			save_slots_hint.text = "Сейчас сохраниться нельзя"
+		return
+
+	_close_save_slots()
+	if menu_open > 0:
+		menu_open = 0
+	toggle()
+	SaveSystem.load_game_from_file(str(info.get("path", "")))
+
+
 func _save_settings() -> void:
 	GameManager.save_settings(
 		fullscren_checkbox_path.button_pressed,
@@ -173,6 +299,7 @@ func _ready() -> void:
 
 	_build_completed_quests_overlay()
 	_insert_completed_quests_button()
+	_build_save_slots_overlay()
 
 	inventory_item_template.visible = false
 	inventory_description.visible = false
@@ -209,10 +336,16 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputActions.CANCEL):
+		if save_slots_overlay != null and save_slots_overlay.visible:
+			_close_save_slots()
+			get_viewport().set_input_as_handled()
+			return
 		if GameManager.is_minigame_active:
 			if GameManager.minigame_pause_target and GameManager.minigame_pause_target.has_method("toggle_pause_overlay_from_pause_menu"):
 				GameManager.minigame_pause_target.call("toggle_pause_overlay_from_pause_menu")
 				get_viewport().set_input_as_handled()
+			return
+		if menu_open == 0 and not _can_open_pause():
 			return
 		if menu_open == 0:
 			menu_open += 1
@@ -220,6 +353,22 @@ func _input(event: InputEvent) -> void:
 		else:
 			menu_open -= 1
 			close_pause_menu()
+
+
+## Пауза в диалоге доступна только на видимой реплике, а не во время
+## мутаций, фейдов, перехода или пропуска катсцены.
+func _can_open_pause() -> bool:
+	if SaveSystem.is_loading or GameManager.is_restoring_dialogue:
+		return false
+	if GameManager.is_scene_transitioning or GameManager.is_skipping_cutscene:
+		return false
+
+	for node in get_tree().get_nodes_in_group(DialogueBalloon.GROUP):
+		if node is DialogueBalloon:
+			if not is_instance_valid(node.controller) or not node.controller.can_pause_dialogue():
+				return false
+
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -243,6 +392,7 @@ func toggle() -> void:
 	messenger.visible = false
 	tutorial.visible = false
 	pause_label.visible = true
+	_close_save_slots()
 
 	anim_blur.play("blur_on")
 	anim_phone.play("on_phone")
@@ -353,6 +503,7 @@ func close_pause_menu() -> void:
 	tutorial.visible = false
 	completed_quests_overlay.visible = false
 	quest_details.visible = false
+	_close_save_slots()
 	_cancel_scroll_drag()
 	_clear_inventory_selection()
 
@@ -449,14 +600,12 @@ func _on_back_from_tutorial_pressed() -> void:
 	messenger.visible = true
 
 
-# TODO: добавить диалог выбора слота сохранения в телефоне
 func _on_save_pressed() -> void:
-	SaveSystem.save_game(SaveSystem.Mode.QUICK)
+	_open_save_slots("save")
 
 
 func _on_load_pressed() -> void:
-	toggle()
-	SaveSystem.load_game(SaveSystem.Mode.QUICK)
+	_open_save_slots("load")
 
 
 func _on_items_inventory_changed(_item: String, _count: int) -> void:

@@ -36,11 +36,16 @@ var is_skipping_cutscene := false
 ## не загрузится (снимается в PlayerSpawnScene._ready). Не сохраняется.
 var is_scene_transitioning := false
 
+## Идёт загрузка сейва с сохранённым диалогом: автостартующие катсцены
+## не должны запускаться повторно. Снимается после восстановления диалога.
+var is_restoring_dialogue := false
+
 
 func reset_game_state() -> void:
 	game_flags.clear()
 	Quests.reset()
 	Inventory.reset()
+	is_restoring_dialogue = false
 
 
 # Возвращает значение флага

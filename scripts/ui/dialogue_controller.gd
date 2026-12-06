@@ -227,6 +227,18 @@ func can_skip_cutscene() -> bool:
 	return dialogue_resource.titles.has(CUTSCENE_SKIP_TITLE)
 
 
+## Паузу можно открыть только когда на экране реплика: не во время мутации,
+## перехода между сценами и не во время пропуска катсцены.
+func can_pause_dialogue() -> bool:
+	if GameManager.is_skipping_cutscene or GameManager.is_scene_transitioning:
+		return false
+	if _is_advancing:
+		return false
+	if not is_instance_valid(dialogue_line):
+		return false
+	return balloon.is_line_visible()
+
+
 ## Пропуск катсцены: быстро проходим строки, выполняя мутации без ожидания,
 ## и останавливаемся на первой реплике с ответами или на тайтле skip.
 func skip_cutscene() -> void:
@@ -375,7 +387,7 @@ func _apply_dialogue_line() -> void:
 	if dialogue_line.time != "":
 		_skip_advance_after_typing = false
 		var line_time: float = dialogue_line.text.length() * AUTO_ADVANCE_SECONDS_PER_CHAR if dialogue_line.time == "auto" else dialogue_line.time.to_float()
-		await get_tree().create_timer(line_time).timeout
+		await get_tree().create_timer(line_time, false).timeout
 		next(dialogue_line.next_id)
 		return
 

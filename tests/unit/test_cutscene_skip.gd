@@ -73,6 +73,20 @@ func test_hold_progress_shows_the_prompt() -> void:
 	assert_almost_eq(balloon.hold_progress.value, 0.5, 0.01)
 
 
+func test_pause_is_allowed_only_on_visible_line() -> void:
+	_prepare_skippable_line()
+	await wait_process_frames(1)
+
+	assert_true(controller.can_pause_dialogue())
+
+	controller.set("_is_advancing", true)
+	assert_false(controller.can_pause_dialogue())
+	controller.set("_is_advancing", false)
+
+	GameManager.is_skipping_cutscene = true
+	assert_false(controller.can_pause_dialogue())
+
+
 func test_base_id_strips_uid_and_trail() -> void:
 	assert_eq(controller.call("_base_id", "abc@12"), "12")
 	assert_eq(controller.call("_base_id", "12|34"), "12")

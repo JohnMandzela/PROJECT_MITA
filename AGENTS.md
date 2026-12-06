@@ -35,7 +35,8 @@ scripts/         — All GDScript source
                    ItemNotifications, DialogueGlobals, SoundManager
    system/       — Reusable building blocks for scenes: interaction
                    (Interactable and its ZoneEvent/ObjectEvent subclasses),
-                   Npc marker, Y-sort helper, PlayerSpawnScene base class
+                   Npc marker, Y-sort helper, PlayerSpawnScene base class,
+                   DialogueSaveState (snapshot of an active balloon dialogue)
    constants/    — Registries of ids, paths and resources: ItemIds, QuestIds,
                    InputActions, ScenePaths, Sounds
    resources/    — Custom Resource classes (EventAction and its subtypes,
@@ -74,13 +75,20 @@ tests/           — GUT tests
 - Saves are plain dictionaries written by `SaveSystem` with `SAVE_VERSION`. Only
   `Resource` objects may be stored as-is; other classes (inventory stacks) must be
   converted to plain data first (`Inventory.to_dict()` / `Inventory.from_dict()`).
+  An active balloon dialogue is stored as `dialogue` (resource, line id, `locals`,
+  simple mode, scene state paths) and resumes on load; HUD dialogues are not
+  supported yet. While such a save loads, `GameManager.is_restoring_dialogue`
+  suppresses auto-start cutscenes.
+- The phone pause menu saves into three manual slots and loads any save; F5/F6
+  hotkeys keep working as quick save/load.
+- Esc (`ui_cancel`) opens the pause menu. During a balloon dialogue it works only
+  while a line is on screen — not during mutations, fades, skips or scene transitions.
 - Cutscenes are `.dialogue` files with a `skip` title. Holding Space (`skip_cutscene`)
   skips the current dialogue: 0.5 s delay (short taps are ignored), then a 2 s fill.
   The skip runs through `DialogueController.skip_cutscene()`; while it runs,
   `GameManager.is_skipping_cutscene` is set and dialogue-facing functions (fades,
   waits, sounds, animations, `mom_move`, portraits) check it to skip animations and
   waiting. Details: `content/dialogues/AGENTS.md` §4.7.
-- Esc (`ui_cancel`) opens the pause menu, including during a dialogue; the tree pauses.
 - While a location transition is running (`GameManager.is_scene_transitioning`),
   interactions are blocked until the new scene is ready.
 

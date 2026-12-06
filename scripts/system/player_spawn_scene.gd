@@ -33,6 +33,7 @@ func _ready() -> void:
 
 	GameManager.pending_spawn_point = ""
 	GameManager.is_scene_transitioning = false
+	GameManager.is_restoring_dialogue = false
 
 
 func _spawn_player() -> void:

@@ -53,3 +53,14 @@ func test_summary_of_broken_file() -> void:
 	var info := SaveSystem.get_save_summary(TEMP_SAVE_PATH)
 
 	assert_false(info["is_valid"])
+
+
+func test_save_slot_infos_list_auto_quick_and_manual() -> void:
+	var infos := SaveSystem.get_save_slot_infos()
+
+	assert_eq(infos.size(), 2 + SaveSystem.SLOT_COUNT)
+	assert_eq(str(infos[0]["path"]), "user://autosave.bin")
+	assert_eq(str(infos[1]["path"]), "user://quicksave.bin")
+	assert_eq(str(infos[2]["path"]), "user://save_0.bin")
+	assert_eq(str(infos[4]["path"]), "user://save_2.bin")
+	assert_eq(str(infos[3]["title"]), "Слот 2")

@@ -26,6 +26,9 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	if GameManager.is_restoring_dialogue:
+		return
+
 	DialogueManager.show_dialogue_balloon(dialogue, "start", [self])
 
 

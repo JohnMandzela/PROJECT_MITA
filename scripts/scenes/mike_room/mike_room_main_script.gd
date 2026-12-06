@@ -14,7 +14,7 @@ func _ready():
 	_start_game()
 	super._ready()
 
-	if not Quests.is_started(QuestIds.MORNING_ROUTINE):
+	if not Quests.is_started(QuestIds.MORNING_ROUTINE) and not GameManager.is_restoring_dialogue:
 		mike_visible_false()
 		_new_game()
 

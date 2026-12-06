@@ -21,6 +21,9 @@ var emily_moving := false
 
 
 func _ready() -> void:
+	if GameManager.is_restoring_dialogue:
+		return
+
 	DialogueManager.show_dialogue_balloon(dialogue, "start", [self])
 
 

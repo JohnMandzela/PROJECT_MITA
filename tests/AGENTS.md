@@ -39,7 +39,7 @@ $godot = "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windo
 | `test_flags.gd` | все константы `Flags` попали в `Flags.ALL`, нет дубликатов, `set_flag` не хранит `false`, сигнал `flag_updated` |
 | `test_inventory.gd` | формат сохранения `to_dict`/`from_dict`, круговой путь через `store_var`, мусор в данных, `reset()` чистит оба мира |
 | `test_quests.gd` | состояния квестов и их восстановление из сохранения |
-| `test_save_system.gd` | пути слотов, чтение сводки сохранения, битые файлы |
+| `test_save_system.gd` | пути слотов, чтение сводки сохранения, битые файлы, список слотов |
 | `test_interactable.gd` | `Interactable.can_interact()`/`_is_running`, блокировка взаимодействий во время перехода между сценами, `Label` у зон, слои коллизий `ObjectEvent` |
 | `test_balloon.gd` | простой режим балуна: панель скрыта, `DialogueLabel` переезжает в `SimpleArea`, повторное переключение безопасно; реплика рассказчика гасит активный портрет |
 | `test_dialogue_controller.gd` | контроллер и контекст создаются балуном, ожидание ввода на обычной реплике, ответы блокируют авто-переход |
@@ -47,5 +47,6 @@ $godot = "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windo
 | `test_dialogue_context.gd` | `locals` пустой и пишется, `wait()` соблюдает время, `play_sound` не ждёт звук при пропуске катсцены |
 | `test_ids.gd` | `ItemIds`/`QuestIds`/`InputActions`/`Sounds` существуют в проекте, нет дубликатов, все константы добавлены в `ALL` |
 | `test_notifications.gd` | тосты о получении/потере предмета: текст, количество, очередь, отсутствие при загрузке и пропуске катсцены |
-| `test_player_scene.gd` | в `player.tscn` есть камера Phantom Camera, `player_with_camera` удалена и на неё нет ссылок |
-| `test_debug_config.gd` | `DebugConfig.parse_bool` и чтение `SKIP_INTRO` из окружения |
+| `test_dialogue_save_state.gd` | снимок активного балун-диалога: ресурс, реплика, `locals`, простой режим, копирование `locals` |
+| `test_pause_menu.gd` | экран слотов в телефоне: сохранение — только ручные слоты, загрузка — все слоты |
+| `test_debug_config.gd` | `DebugConfig.parse_bool` |

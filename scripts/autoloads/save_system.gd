@@ -75,30 +75,34 @@ func get_latest_save_path() -> String:
 	return latest_file
 
 
-# Сохранение игры
-func save_game(mode: Mode = Mode.QUICK, slot := 0) -> void:
+# Сохранение игры. Возвращает false, если запись не удалась.
+func save_game(mode: Mode = Mode.QUICK, slot := 0) -> bool:
 	if is_loading:
 		push_warning("Нельзя сохраниться во время загрузки")
-		return
+		return false
+
+	if not DialogueSaveState.can_capture():
+		push_warning("Нельзя сохраниться во время перехода, пропуска катсцены или HUD-диалога")
+		return false
 
 	var player := GameManager.player
 	if not is_instance_valid(player):
 		push_error("Не удалось сохранить: узел игрока отсутствует")
-		return
+		return false
 
 	var path := get_save_file_path(mode, slot)
 	if path.is_empty():
-		return
+		return false
 
 	var current_scene := get_tree().current_scene
 	if current_scene == null or current_scene.scene_file_path.is_empty():
 		push_error("Не удалось сохранить: путь текущей сцены пуст")
-		return
+		return false
 
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("Не удалось открыть файл сохранения %s: %s" % [path, FileAccess.get_open_error()])
-		return
+		return false
 
 	var save_data := {
 		"save_version": SAVE_VERSION,
@@ -117,10 +121,16 @@ func save_game(mode: Mode = Mode.QUICK, slot := 0) -> void:
 	# Инвентарь пишется в виде простых данных, а не объектов ItemStack
 	save_data["inventory"] = Inventory.to_dict()
 
+	# Активный диалог: после загрузки он откроется на той же реплике
+	var dialogue_state := DialogueSaveState.capture()
+	if not dialogue_state.is_empty():
+		save_data["dialogue"] = dialogue_state
+
 	file.store_var(save_data)
 	file.close()
 
 	print("Игра сохранена в файл %s" % path)
+	return true
 
 
 func save_game_to_next_manual_slot() -> void:
@@ -207,6 +217,14 @@ func load_game_state() -> void:
 
 	assert(_save_data != null, "Нет данных для загрузки")
 
+	# Диалог/переход старого мира не должны блокировать игрока после загрузки
+	GameManager.disable_movement = false
+	GameManager.is_skipping_cutscene = false
+
+	var saved_dialogue = _save_data.get("dialogue", {})
+	GameManager.is_restoring_dialogue = \
+		saved_dialogue is Dictionary and not saved_dialogue.is_empty()
+
 	for property in QUESTS_PROPERTIES_TO_SAVE:
 		if _save_data.has(property):
 			Quests.set(property, _save_data[property])
@@ -228,6 +246,7 @@ func load_game_state() -> void:
 	if not GameManager.schedule_scene_change(scene_path):
 		# Сцены из сохранения больше нет — иначе is_loading остался бы true
 		# и игра застряла бы в режиме загрузки без возможности сохраниться.
+		GameManager.is_restoring_dialogue = false
 		cancel_loading()
 		GameManager.screen_fader.fade_in()
 
@@ -247,10 +266,18 @@ func load_player_data() -> void:
 		if _save_data.has(property):
 			GameManager.player.set(property, _save_data[property])
 
+	var dialogue_state = _save_data.get("dialogue", {})
+
 	print("Загружены данные игрока")
 	cancel_loading()
 
 	GameManager.screen_fader.fade_in()
+
+	# Сцена и её узлы уже готовы — можно вернуть диалог на сохранённую реплику
+	if dialogue_state is Dictionary and not dialogue_state.is_empty():
+		DialogueSaveState.restore(dialogue_state)
+
+	GameManager.is_restoring_dialogue = false
 
 
 func cancel_loading() -> void:
@@ -289,6 +316,23 @@ func get_save_summary(path: String) -> Dictionary:
 	info["scene_name"] = _humanize_scene_name(scene_path)
 	info["is_valid"] = not scene_path.is_empty()
 	return info
+
+
+func get_save_slot_infos() -> Array[Dictionary]:
+	var infos: Array[Dictionary] = [
+		_build_slot_info("auto", "Автосохранение", Mode.AUTO, 0),
+		_build_slot_info("quick", "Быстрое сохранение", Mode.QUICK, 0),
+	]
+
+	for slot in range(SLOT_COUNT):
+		infos.append(_build_slot_info(
+			"manual_%d" % slot,
+			"Слот %d" % (slot + 1),
+			Mode.MANUAL,
+			slot,
+		))
+
+	return infos
 
 
 func _build_slot_info(id: String, title: String, mode: Mode, slot: int) -> Dictionary:

@@ -11,6 +11,9 @@ enum PortraitSide {
 	RIGHT,
 }
 
+## Группа активных балунов: по ней пауза и сохранение находят диалог
+const GROUP := &"dialogue_balloons"
+
 ## Сколько длится появление/исчезновение подсказки о пропуске
 const SKIP_PROMPT_FADE_TIME := 0.25
 ## Насколько увеличивается кольцо удержания, пока пробел зажат
@@ -25,6 +28,11 @@ const HOLD_PROGRESS_SCALE_TIME := 0.18
 
 ## If running as a [Node] in a scene then auto start the dialogue.
 @export var auto_start: bool = false
+
+## Локальные переменные и режим для восстановления сохранённого диалога.
+## Заполняются перед start() при загрузке сейва.
+var initial_locals: Dictionary = { }
+var start_in_simple_mode := false
 
 ## The action to use for advancing the dialogue
 @export var next_action: StringName = InputActions.NEXT
@@ -136,6 +144,12 @@ func start(with_dialogue_resource: DialogueResource = null, title: String = "", 
 	_presented_line_id = ""
 	_skip_prompt_shown = false
 	hide_skip_prompt()
+	add_to_group(GROUP)
+	context.locals = initial_locals.duplicate(true)
+	initial_locals.clear()
+	if start_in_simple_mode:
+		start_in_simple_mode = false
+		switch_to_simple_mode()
 	await controller.start(with_dialogue_resource, title, extra_game_states)
 
 
@@ -208,6 +222,11 @@ func typed_ratio() -> float:
 
 func hide_balloon() -> void:
 	balloon.hide()
+
+
+## На экране видимая реплика (а не скрытый на время мутации балун)
+func is_line_visible() -> bool:
+	return balloon.visible and is_instance_valid(current_line)
 
 
 ## Кнопка «Пропустить» недоступна, пока игрок выбирает ответ
@@ -335,6 +354,7 @@ func _on_dialogue_ended(resource: DialogueResource) -> void:
 	if controller == null or controller.dialogue_resource != resource:
 		return
 
+	remove_from_group(GROUP)
 	hide_skip_prompt()
 
 
