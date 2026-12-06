@@ -121,6 +121,19 @@ func _ready() -> void:
 	screen_fader.fade_out_finished.connect(_on_fade_out_finished)
 
 
+## Быстрое сохранение/загрузка работают в любой сцене, в том числе там,
+## где нет узла игрока (начальная катсцена).
+func _input(event: InputEvent) -> void:
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path == ScenePaths.MAIN_MENU:
+		return
+
+	if event.is_action_pressed(InputActions.SAVE):
+		SaveSystem.save_game(SaveSystem.Mode.QUICK)
+	elif event.is_action_pressed(InputActions.LOAD):
+		SaveSystem.load_game(SaveSystem.Mode.QUICK)
+
+
 func resolve_scene_path(scene_reference: String) -> String:
 	return SCENE_ROOT + scene_reference + ".tscn"
 
@@ -177,5 +190,16 @@ func _on_fade_out_finished() -> void:
 		SaveSystem.load_game_state()
 
 	if _pending_scene_path:
-		get_tree().change_scene_to_file(_pending_scene_path)
+		var scene_path := _pending_scene_path
 		_pending_scene_path = ""
+		get_tree().change_scene_to_file(scene_path)
+		_finish_scene_load_after_change()
+
+
+## Сцена без PlayerSpawnScene (начальная катсцена) не вызовет load_player_data,
+## поэтому загрузку нужно завершить здесь. Обычные локации к этому моменту
+## уже заканчивают её сами, и finish_load_if_needed() ничего не делает.
+func _finish_scene_load_after_change() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	SaveSystem.finish_load_if_needed()

@@ -86,9 +86,7 @@ func save_game(mode: Mode = Mode.QUICK, slot := 0) -> bool:
 		return false
 
 	var player := GameManager.player
-	if not is_instance_valid(player):
-		push_error("Не удалось сохранить: узел игрока отсутствует")
-		return false
+	var has_player := is_instance_valid(player)
 
 	var path := get_save_file_path(mode, slot)
 	if path.is_empty():
@@ -115,8 +113,9 @@ func save_game(mode: Mode = Mode.QUICK, slot := 0) -> bool:
 	for property in GAME_PROPERTIES_TO_SAVE:
 		save_data[property] = GameManager.get(property)
 
-	for property in PLAYER_PROPERTIES_TO_SAVE:
-		save_data[property] = player.get(property)
+	if has_player:
+		for property in PLAYER_PROPERTIES_TO_SAVE:
+			save_data[property] = player.get(property)
 
 	# Инвентарь пишется в виде простых данных, а не объектов ItemStack
 	save_data["inventory"] = Inventory.to_dict()
@@ -274,6 +273,28 @@ func load_player_data() -> void:
 	GameManager.screen_fader.fade_in()
 
 	# Сцена и её узлы уже готовы — можно вернуть диалог на сохранённую реплику
+	if dialogue_state is Dictionary and not dialogue_state.is_empty():
+		DialogueSaveState.restore(dialogue_state)
+
+	GameManager.is_restoring_dialogue = false
+
+
+## Завершает загрузку для сцен без PlayerSpawnScene (например, начальная
+## катсцена в mom_home): там load_player_data() никто не вызывает.
+func finish_load_if_needed() -> void:
+	if not is_loading:
+		return
+
+	var dialogue_state = _save_data.get("dialogue", {}) if _save_data != null else { }
+
+	if not (get_tree().current_scene is PlayerSpawnScene):
+		GameManager.player = null
+
+	GameManager.disable_movement = false
+	GameManager.is_skipping_cutscene = false
+	cancel_loading()
+	GameManager.screen_fader.fade_in()
+
 	if dialogue_state is Dictionary and not dialogue_state.is_empty():
 		DialogueSaveState.restore(dialogue_state)
 

@@ -78,9 +78,12 @@ tests/           — GUT tests
   An active balloon dialogue is stored as `dialogue` (resource, line id, `locals`,
   simple mode, scene state paths) and resumes on load; HUD dialogues are not
   supported yet. While such a save loads, `GameManager.is_restoring_dialogue`
-  suppresses auto-start cutscenes.
+  suppresses auto-start cutscenes. Scenes without a player (the initial cutscene in
+  `mom_home`) can be saved too: player fields are omitted, and `SaveSystem`
+  finishes the load itself after the scene change.
 - The phone pause menu saves into three manual slots and loads any save; F5/F6
-  hotkeys keep working as quick save/load.
+  hotkeys (handled in `GameManager`) keep working as quick save/load, including in
+  scenes without a player.
 - Esc (`ui_cancel`) opens the pause menu. During a balloon dialogue it works only
   while a line is on screen — not during mutations, fades, skips or scene transitions.
 - Cutscenes are `.dialogue` files with a `skip` title. Holding Space (`skip_cutscene`)

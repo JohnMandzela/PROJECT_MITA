@@ -39,7 +39,7 @@ $godot = "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windo
 | `test_flags.gd` | все константы `Flags` попали в `Flags.ALL`, нет дубликатов, `set_flag` не хранит `false`, сигнал `flag_updated` |
 | `test_inventory.gd` | формат сохранения `to_dict`/`from_dict`, круговой путь через `store_var`, мусор в данных, `reset()` чистит оба мира |
 | `test_quests.gd` | состояния квестов и их восстановление из сохранения |
-| `test_save_system.gd` | пути слотов, чтение сводки сохранения, битые файлы, список слотов |
+| `test_save_system.gd` | пути слотов, чтение сводки сохранения, битые файлы, список слотов, завершение загрузки без `PlayerSpawnScene` |
 | `test_interactable.gd` | `Interactable.can_interact()`/`_is_running`, блокировка взаимодействий во время перехода между сценами, `Label` у зон, слои коллизий `ObjectEvent` |
 | `test_balloon.gd` | простой режим балуна: панель скрыта, `DialogueLabel` переезжает в `SimpleArea`, повторное переключение безопасно; реплика рассказчика гасит активный портрет |
 | `test_dialogue_controller.gd` | контроллер и контекст создаются балуном, ожидание ввода на обычной реплике, ответы блокируют авто-переход |

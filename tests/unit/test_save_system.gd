@@ -9,6 +9,12 @@ func after_each() -> void:
 	if FileAccess.file_exists(TEMP_SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_SAVE_PATH))
 
+	SaveSystem.cancel_loading()
+	GameManager.screen_fader.clear_screen()
+	GameManager.player = null
+	GameManager.is_restoring_dialogue = false
+	GameManager.disable_movement = false
+
 
 func test_save_paths_per_mode() -> void:
 	assert_eq(SaveSystem.get_save_file_path(SaveSystem.Mode.AUTO), "user://autosave.bin")
@@ -64,3 +70,20 @@ func test_save_slot_infos_list_auto_quick_and_manual() -> void:
 	assert_eq(str(infos[2]["path"]), "user://save_0.bin")
 	assert_eq(str(infos[4]["path"]), "user://save_2.bin")
 	assert_eq(str(infos[3]["title"]), "Слот 2")
+
+
+func test_finish_load_without_player_scene_clears_loading() -> void:
+	SaveSystem.is_loading = true
+	SaveSystem.set("_save_data", {
+		"scene_file_path": "res://scenes/locations/mom_home.tscn",
+	})
+	GameManager.is_restoring_dialogue = true
+	GameManager.disable_movement = true
+	GameManager.player = null
+
+	SaveSystem.finish_load_if_needed()
+
+	assert_false(SaveSystem.is_loading)
+	assert_false(GameManager.is_restoring_dialogue)
+	assert_false(GameManager.disable_movement)
+	assert_null(SaveSystem.get("_save_data"))

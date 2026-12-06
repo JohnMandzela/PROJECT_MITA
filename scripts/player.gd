@@ -37,11 +37,7 @@ func _ready():
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(InputActions.SAVE):
-		SaveSystem.save_game(SaveSystem.Mode.QUICK)
-	elif event.is_action_pressed(InputActions.LOAD):
-		SaveSystem.load_game(SaveSystem.Mode.QUICK)
-	elif event.is_action_pressed(InputActions.INTERACT):
+	if event.is_action_pressed(InputActions.INTERACT):
 		interaction_controller.on_interact_pressed()
 	elif event.is_action_pressed(InputActions.FLASHLIGHT):
 		is_flashlight_on = not is_flashlight_on
