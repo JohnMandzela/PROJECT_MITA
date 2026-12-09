@@ -1,22 +1,17 @@
 extends PlayerSpawnScene
 
-
-const PUZZLE_COMPLETION_FLAG := "programming_office_samples_puzzle_completed"
-
-
 @export var puzzle_scene: PackedScene
 
-@onready var camera: Camera2D = $Camera2D
-@onready var pause_menu: Node = $Pause_Menu
+@onready var pause_menu: Node = $PauseMenu
 @onready var puzzle_container: Control = $PuzzleLayer/PuzzleContainer
 
 var active_puzzle: Control = null
 
 
 func _ready() -> void:
-	# Сначала создаем игрока в точке спавна, а затем подготавливаем статичную камеру и слой мини-игры.
+	# Сначала создаем игрока в точке спавна, а затем подготавливаем слой мини-игры.
+	# Камера со статичным кадром — PhantomCamera2D сцены с приоритетом выше камеры игрока.
 	super._ready()
-	camera.enabled = true
 	puzzle_container.visible = false
 	puzzle_container.mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -25,7 +20,7 @@ func open_samples_puzzle() -> void:
 	# Повторно не открываем пазл, если он уже активен, завершен или если сцена мини-игры не назначена.
 	if is_samples_puzzle_open():
 		return
-	if GameManager.is_done(PUZZLE_COMPLETION_FLAG):
+	if GameManager.get_flag(Flags.PUZZLE_COMPLETED):
 		return
 	if puzzle_scene == null:
 		push_warning("Puzzle scene is not assigned for Programming Office.")
@@ -78,10 +73,10 @@ func close_samples_puzzle() -> void:
 func is_samples_puzzle_open() -> bool:
 	# Возвращаем текущее состояние мини-игры, чтобы ивент-зона не запускала ее повторно.
 	return (
-		active_puzzle != null
-		and is_instance_valid(active_puzzle)
-		and active_puzzle.visible
-		and puzzle_container.visible
+			active_puzzle != null
+			and is_instance_valid(active_puzzle)
+			and active_puzzle.visible
+			and puzzle_container.visible
 	)
 
 
@@ -99,4 +94,4 @@ func _on_puzzle_exit_requested() -> void:
 
 func _on_puzzle_completed() -> void:
 	# Успешное завершение пазла фиксируем во флагах GameManager, чтобы его нельзя было запускать повторно.
-	GameManager.set_done(PUZZLE_COMPLETION_FLAG)
+	GameManager.set_flag(Flags.PUZZLE_COMPLETED)
