@@ -365,6 +365,8 @@ func _can_open_pause() -> bool:
 
 	for node in get_tree().get_nodes_in_group(DialogueBalloon.GROUP):
 		if node is DialogueBalloon:
+			if node.is_simple_mode():
+				return false
 			if not is_instance_valid(node.controller) or not node.controller.can_pause_dialogue():
 				return false
 

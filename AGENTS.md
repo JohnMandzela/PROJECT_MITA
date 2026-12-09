@@ -85,7 +85,8 @@ tests/           — GUT tests
   hotkeys (handled in `GameManager`) keep working as quick save/load, including in
   scenes without a player.
 - Esc (`ui_cancel`) opens the pause menu. During a balloon dialogue it works only
-  while a line is on screen — not during mutations, fades, skips or scene transitions.
+  while a line is on screen — not during mutations, fades, skips, scene transitions
+  or the simple (epilogue) balloon mode.
 - Cutscenes are `.dialogue` files with a `skip` title. Holding Space (`skip_cutscene`)
   skips the current dialogue: 0.5 s delay (short taps are ignored), then a 2 s fill.
   The skip runs through `DialogueController.skip_cutscene()`; while it runs,
