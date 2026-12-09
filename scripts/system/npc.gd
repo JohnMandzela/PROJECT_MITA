@@ -86,6 +86,9 @@ func snap_to_route_end() -> void:
 func _advance_route() -> void:
 	_moving = true
 	if navigation_agent == null:
+		# Без NavigationAgent2D двигаться мгновенно: ставим NPC сразу
+		# в конец маршрута, иначе циклический маршрут зациклит вызовы.
+		_route_index = _route_points.size() - 1
 		global_position = _route_points[_route_index]
 		_on_waypoint_reached()
 		return
@@ -137,7 +140,7 @@ func _on_waypoint_reached() -> void:
 	if _route_index < _route_points.size():
 		_advance_route()
 		return
-	if _route_looping:
+	if _route_looping and navigation_agent != null:
 		_route_index = 0
 		_following_route = true
 		_advance_route()
