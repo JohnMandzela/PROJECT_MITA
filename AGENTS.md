@@ -83,7 +83,8 @@ tests/           — GUT tests
   finishes the load itself after the scene change.
 - The phone pause menu saves into three manual slots and loads any save; F5/F6
   hotkeys (handled in `GameManager`) keep working as quick save/load, including in
-  scenes without a player.
+  scenes without a player. Saving is disabled while the balloon is in simple
+  (epilogue) mode.
 - Esc (`ui_cancel`) opens the pause menu. During a balloon dialogue it works only
   while a line is on screen — not during mutations, fades, skips, scene transitions
   or the simple (epilogue) balloon mode.

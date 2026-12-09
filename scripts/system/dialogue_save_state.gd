@@ -22,6 +22,8 @@ const KEY_STATES := "state_paths"
 
 
 ## Можно ли сейчас делать снимок диалога (и вообще сохраняться).
+## В простом режиме балуна сохранение отключено: эпилог катсцены
+## восстанавливается криво, поэтому и пауза, и F5 там недоступны.
 static func can_capture() -> bool:
 	if GameManager.is_scene_transitioning or GameManager.is_skipping_cutscene:
 		return false
@@ -35,6 +37,9 @@ static func can_capture() -> bool:
 	var balloon := find_active_balloon()
 	if balloon == null:
 		return true
+
+	if balloon.is_simple_mode():
+		return false
 
 	return balloon.controller.can_pause_dialogue()
 

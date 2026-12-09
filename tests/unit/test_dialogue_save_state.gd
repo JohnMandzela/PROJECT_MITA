@@ -76,6 +76,15 @@ func test_hud_dialogue_is_not_capturable() -> void:
 	assert_false(DialogueSaveState.is_hud_dialogue_active())
 
 
+func test_simple_mode_is_not_capturable() -> void:
+	balloon.controller.dialogue_resource = load(DIALOGUE_PATH)
+	balloon.controller.dialogue_line = _make_line()
+	balloon.add_to_group(DialogueBalloon.GROUP)
+	balloon.switch_to_simple_mode()
+
+	assert_false(DialogueSaveState.can_capture())
+
+
 func _make_line() -> DialogueLine:
 	var line := DialogueLine.new()
 	line.id = "12"
